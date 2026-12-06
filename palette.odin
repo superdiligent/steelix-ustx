@@ -2,13 +2,15 @@ package ustx
 
 import "core:math"
 
+COLOURSPACE_SIZE :: 256
+
 // Sparse f32 2d array type where we will store the f32 normal vectors
 // indexed the way they will be referenced in our PNGs so that we can
 // look up an f32 value directly by index.
 //
 // 208 values
 //
-Normals :: [256][3]f32
+Normals :: [COLOURSPACE_SIZE][3]f32
 NORMALS :: 208
 
 // Sparse u8 array type where we will store greyscale values, indexes
@@ -17,12 +19,18 @@ NORMALS :: 208
 //
 // 32 values
 //
-Greys :: [256]u8
+Greys :: [COLOURSPACE_SIZE]u8
 GREYS :: 32
+
+//
+//
+//
+TINTS_FIRST :: NORMALS + GREYS
+TINTS :: 16
 
 // The type for an output palette to PLTE
 //
-RGB :: [256][3]u8
+RGB :: [COLOURSPACE_SIZE][3]u8
 
 // Golden angle
 // ~2.4 rad, a magical number to help us avoid converging on columns

@@ -2,7 +2,8 @@ package ustx
 
 import "core:math"
 
-COLOURSPACE_SIZE :: 256
+COLORSPACE_BITS :: 8
+COLORSPACE_SIZE :: 1 << COLORSPACE_BITS // 256
 
 // Sparse f32 2d array type where we will store the f32 normal vectors
 // indexed the way they will be referenced in our PNGs so that we can
@@ -10,8 +11,8 @@ COLOURSPACE_SIZE :: 256
 //
 // 208 values
 //
-Normals :: [COLOURSPACE_SIZE][3]f32
-NORMALS :: 208
+Normals :: [COLORSPACE_SIZE][3]f32
+NORMALS :: COLORSPACE_SIZE - 48
 
 // Sparse u8 array type where we will store greyscale values, indexes
 // the way they will be referenced in our PNGs for occlusion, reflection,
@@ -19,7 +20,7 @@ NORMALS :: 208
 //
 // 32 values
 //
-Greys :: [COLOURSPACE_SIZE]u8
+Greys :: [COLORSPACE_SIZE]u8
 GREYS :: 32
 
 //
@@ -30,7 +31,7 @@ TINTS :: 16
 
 // The type for an output palette to PLTE
 //
-RGB :: [COLOURSPACE_SIZE][3]u8
+RGB :: [COLORSPACE_SIZE][3]u8
 
 // Golden angle
 // ~2.4 rad, a magical number to help us avoid converging on columns
@@ -44,9 +45,11 @@ Engine_Palette :: struct {
 	gsl: Greys,
 }
 
-build_engine_palette :: proc() -> Engine_Palette {
-	palette := Engine_Palette{}
 
+engine_palette: Engine_Palette
+
+@(init)
+build_engine_palette :: proc "contextless" () {
 	// We want to place 208 points as evenly as we can over the surface of
 	// a sphere.
 	//
@@ -83,21 +86,18 @@ build_engine_palette :: proc() -> Engine_Palette {
 		//
 		n := [3]f32{r * math.cos(phi), r * math.sin(phi), z}
 
-		palette.nml[i] = n
+		engine_palette.nml[i] = n
 
-		for colour_idx, component_idx in n {
-			palette.rgb[i][component_idx] = u8(math.round((colour_idx + 1) * 127.5))
+		for color_idx, component_idx in n {
+			engine_palette.rgb[i][component_idx] = u8(math.round((color_idx + 1) * 127.5))
 		}
 	}
 
 	for i in 0 ..< GREYS {
 		palette_idx := NORMALS + i
-		colour := u8(math.round(f32(i) * 255 / (GREYS - 1)))
+		color := u8(math.round(f32(i) * 255 / (GREYS - 1)))
 
-		palette.gsl[palette_idx] = colour
-		palette.rgb[palette_idx] = {colour, colour, colour}
+		engine_palette.gsl[palette_idx] = color
+		engine_palette.rgb[palette_idx] = {color, color, color}
 	}
-
-
-	return palette
 }

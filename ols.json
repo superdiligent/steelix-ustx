@@ -1,0 +1,12 @@
+{
+	"$schema": "https://raw.githubusercontent.com/DanielGavin/ols/master/misc/ols.schema.json",
+	"enable_semantic_tokens": true,
+	"enable_document_symbols": true,
+	"enable_hover": true,
+	"enable_snippets": true,
+	"enable_procedure_snippet": true,
+	"enable_references": true,
+	"enable_format": true,
+	"enable_inlay_hints_default_params": true,
+	"checker_args": "-vet-shadowing -vet-using-stmt -vet-cast"
+}

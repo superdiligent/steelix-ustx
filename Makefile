@@ -2,7 +2,7 @@ ODIN      ?= odin
 BUILD_DIR := build
 TEST_BIN  := $(BUILD_DIR)/ustx_test
 
-.PHONY: all help check vet test test-png preview clean
+.PHONY: all help check test clean
 
 all: check test ## Check and test (default)
 

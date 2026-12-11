@@ -2,6 +2,17 @@ package ustx
 
 import "core:strings"
 
+//
+// Do not change UV_TILE_SIZE to a value above 255, or it can't be
+// represented in a u8 which is assumed in other parts of the code
+// already.
+//
+// Feasible values: 128, 160, 192, 224.
+//
+// We cannot represent 256 despite the range of u8 because of how UV
+// coordinates work (they are edges between the pixels, hence +1 in
+// range).
+//
 UV_TILE_SIZE :: 192
 UV_Tile :: [UV_TILE_SIZE][UV_TILE_SIZE]u8
 

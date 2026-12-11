@@ -4,10 +4,12 @@ import "core:slice"
 
 USTX_VERSION :: 1
 USTX_Header :: struct #packed {
-	version:    u16le,
-	tile_size:  u16le,
-	tile_count: u8,
-	skin_count: u8,
+	version:     u16le,
+	tile_size:   u16le,
+	tiles_count: u8,
+	skins_count: u8,
+	verts_count: u16le,
+	faces_count: u16le,
 }
 USTX_Section_Name :: [5]u8
 USTX_Section_Header :: struct #packed {
@@ -20,8 +22,8 @@ Section_Index :: enum u8 {
 	KINDS,
 	SKINS,
 	// TINTS, // these are in the PLTE chunk
-	// VERTS, // TBD
-	// TRIES, // TBD
+	VERTS,
+	FACES,
 	// ANIMS, // TBD
 }
 @(rodata)
@@ -30,8 +32,8 @@ SECTION_NAMES := [Section_Index]USTX_Section_Name {
 	.KINDS = "KINDS",
 	.SKINS = "SKINS",
 	// .TINTS = "TINTS", // these are in the PLTE chunk
-	// .VERTS = "VERTS", // TBD
-	// .TRIES = "TRIES", // TBD
+	.VERTS = "VERTS",
+	.FACES = "FACES",
 	// .ANIMS = "ANIMS", // TBD
 }
 
@@ -53,10 +55,16 @@ ustx_chunk_to_mesh :: proc(
 	header := (^USTX_Header)(raw_data(chunk))^
 	if header.version != USTX_VERSION do return {}, .Unsupported_Version
 	if header.tile_size != UV_TILE_SIZE do return {}, .Unsupported_Tile_Size
-	if header.tile_count > MESH_MAX_UV_TILES do return {}, .Unsupported_Tile_Count
-	if header.tile_count < MESH_MIN_UV_TILES do return {}, .Unsupported_Tile_Count
+	if header.tiles_count > MESH_MAX_UV_TILES do return {}, .Unsupported_Tile_Count
+	if header.tiles_count < MESH_MIN_UV_TILES do return {}, .Unsupported_Tile_Count
 
-	mesh = mesh_allocate(header.tile_count, header.skin_count, allocator) or_return
+	mesh = mesh_allocate(
+		header.tiles_count,
+		header.skins_count,
+		header.verts_count,
+		header.faces_count,
+		allocator,
+	) or_return
 	rest := chunk[size_of(USTX_Header):]
 
 	for name_expected, section_idx in SECTION_NAMES {
@@ -76,9 +84,11 @@ ustx_chunk_to_mesh :: proc(
 			target = slice.to_bytes(mesh.kinds)
 		case .SKINS:
 			target = slice.to_bytes(mesh.skins)
-		// case .VERTS:
+		case .VERTS:
+			target = slice.to_bytes(mesh.verts)
 		// TODO
-		// case .TRIES:
+		case .FACES:
+			target = slice.to_bytes(mesh.faces)
 		// TODO
 		// case .ANIMS:
 		// TODO
@@ -105,21 +115,34 @@ mesh_to_ustx_chunk :: proc(
 	header := transmute([size_of(USTX_Header)]byte)USTX_Header {
 		version = USTX_VERSION,
 		tile_size = UV_TILE_SIZE,
-		tile_count = u8(len(mesh.tiles)),
-		skin_count = u8(len(mesh.skins)),
+		tiles_count = u8(len(mesh.tiles)),
+		skins_count = u8(len(mesh.skins)),
+		verts_count = u16le(len(mesh.verts)),
+		faces_count = u16le(len(mesh.faces)),
 	}
 
 	kinds := slice.to_bytes(mesh.kinds)
 	skins := slice.to_bytes(mesh.skins)
+	verts := slice.to_bytes(mesh.verts)
+	faces := slice.to_bytes(mesh.faces)
 	kinds_section_size := size_of(USTX_Section_Header) + len(kinds)
 	skins_section_size := size_of(USTX_Section_Header) + len(skins)
-	total_size := size_of(USTX_Header) + kinds_section_size + skins_section_size
+	verts_section_size := size_of(USTX_Section_Header) + len(verts)
+	faces_section_size := size_of(USTX_Section_Header) + len(faces)
+	total_size :=
+		size_of(USTX_Header) +
+		kinds_section_size +
+		skins_section_size +
+		verts_section_size +
+		faces_section_size
 
 	out := make([dynamic]byte, 0, total_size, allocator) or_return
 
 	append(&out, ..header[:])
 	append_ustx_section(&out, .KINDS, kinds)
 	append_ustx_section(&out, .SKINS, skins)
+	append_ustx_section(&out, .VERTS, verts)
+	append_ustx_section(&out, .FACES, faces)
 
 	return out[:], nil
 }
